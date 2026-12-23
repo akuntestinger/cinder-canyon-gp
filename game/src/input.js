@@ -13,6 +13,7 @@ export function createInput(canvas, hooks) {
     if (e.code === 'KeyR') hooks.onRestart();
     if (e.code === 'KeyP' || e.code === 'Escape') hooks.onPause();
     if (e.code === 'KeyM') hooks.onMute();
+    if (hooks.onKey) hooks.onKey(e.code);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   canvas.addEventListener('pointerdown', (e) => {

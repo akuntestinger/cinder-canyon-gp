@@ -28,8 +28,10 @@ export function drawKart(ctx, racer, x, groundY, w, opts = {}) {
   if (spin) ctx.rotate(Math.sin(spin) * 0.5);
   if (opts.tilt) ctx.rotate(opts.tilt);
   // contact shadow
-  ctx.fillStyle = 'rgba(36,17,40,0.42)';
-  ctx.beginPath(); ctx.ellipse(0, -h * 0.02, w * 0.56, h * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(10,6,20,0.55)';
+  ctx.beginPath(); ctx.ellipse(0, -h * 0.015, w * 0.62, h * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(10,6,20,0.45)';
+  ctx.beginPath(); ctx.ellipse(0, -h * 0.01, w * 0.44, h * 0.085, 0, 0, Math.PI * 2); ctx.fill();
   ctx.translate(lean, 0);
   if (opts.flash) ctx.globalAlpha = 0.55;
 
@@ -37,13 +39,18 @@ export function drawKart(ctx, racer, x, groundY, w, opts = {}) {
   if (opts.boosting) {
     for (const side of [-1, 1]) {
       const fx = side * w * 0.20, fy = -h * 0.20;
-      const len = w * (0.42 + 0.16 * Math.sin((opts.time || 0) * 42 + side));
+      const len = w * (0.52 + 0.16 * Math.sin((opts.time || 0) * 42 + side));
       const grad = ctx.createLinearGradient(fx, fy, fx, fy + len);
-      grad.addColorStop(0, '#fff3d6'); grad.addColorStop(0.35, '#ffb703'); grad.addColorStop(1, 'rgba(230,57,70,0)');
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.22, '#7bf1ff');
+      grad.addColorStop(0.5, '#ffb703'); grad.addColorStop(1, 'rgba(230,57,70,0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(fx - w * 0.075, fy); ctx.lineTo(fx + w * 0.075, fy); ctx.lineTo(fx, fy + len);
+      ctx.moveTo(fx - w * 0.11, fy); ctx.lineTo(fx + w * 0.11, fy);
+      ctx.quadraticCurveTo(fx + w * 0.05, fy + len * 0.6, fx, fy + len);
+      ctx.quadraticCurveTo(fx - w * 0.05, fy + len * 0.6, fx - w * 0.11, fy);
       ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.ellipse(fx, fy + len * 0.16, w * 0.05, len * 0.16, 0, 0, Math.PI * 2); ctx.fill();
     }
   }
   // rear tyres
@@ -116,19 +123,25 @@ export function drawKart(ctx, racer, x, groundY, w, opts = {}) {
   }
   // mirage shield bubble
   if (opts.shield) {
-    ctx.strokeStyle = 'rgba(140,240,255,0.9)';
-    ctx.lineWidth = Math.max(2, w * 0.022);
-    ctx.fillStyle = 'rgba(140,240,255,0.14)';
-    ctx.beginPath(); ctx.ellipse(0, -h * 0.55, w * 0.66, h * 0.72, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(140,240,255,0.95)';
+    ctx.lineWidth = Math.max(2.5, w * 0.03);
+    ctx.fillStyle = 'rgba(140,240,255,0.16)';
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.58, w * 0.74, h * 0.82, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = Math.max(1.5, w * 0.014);
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.58, w * 0.74, h * 0.30, 0, 0.15, Math.PI - 0.15); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.ellipse(-w * 0.34, -h * 1.08, w * 0.13, h * 0.07, -0.7, 0, Math.PI * 2); ctx.fill();
   }
   // spin stars
   if (opts.spinning) {
     ctx.fillStyle = '#ffd166';
-    for (let i = 0; i < 3; i++) {
-      const a = (opts.time || 0) * 7 + i * (Math.PI * 2 / 3);
-      const sx = Math.cos(a) * w * 0.30, sy = hy - hr * 1.5 + Math.sin(a) * h * 0.07;
-      const r = w * 0.055;
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = Math.max(1.5, w * 0.012);
+    for (let i = 0; i < 5; i++) {
+      const a = (opts.time || 0) * 7 + i * (Math.PI * 2 / 5);
+      const sx = Math.cos(a) * w * 0.36, sy = hy - hr * 1.65 + Math.sin(a) * h * 0.09;
+      const r = w * 0.085;
       ctx.beginPath();
       for (let k = 0; k < 10; k++) {
         const ang = k * Math.PI / 5 - Math.PI / 2;
@@ -136,7 +149,7 @@ export function drawKart(ctx, racer, x, groundY, w, opts = {}) {
         const px = sx + Math.cos(ang) * rad, py = sy + Math.sin(ang) * rad;
         if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
-      ctx.closePath(); ctx.fill();
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   }
   ctx.restore();
@@ -174,13 +187,18 @@ export function drawItemCrate(ctx, x, y, size, time) {
 export function drawDustDevil(ctx, x, groundY, w, time) {
   ctx.save();
   ctx.translate(x, groundY);
-  for (let i = 0; i < 6; i++) {
-    const t = i / 6;
-    const sway = Math.sin(time * 11 + i * 1.3) * w * 0.16 * t;
-    ctx.fillStyle = `rgba(255,176,102,${0.5 + t * 0.12})`;
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const sway = Math.sin(time * 11 + i * 1.3) * w * 0.20 * t;
+    ctx.fillStyle = `rgba(255,176,102,${0.55 + t * 0.3})`;
     ctx.beginPath();
-    ctx.ellipse(sway, -w * t * 1.15, w * (0.16 + t * 0.34), w * 0.17, 0, 0, Math.PI * 2);
+    ctx.ellipse(sway, -w * t * 1.7, w * (0.15 + t * 0.46), w * 0.19, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = `rgba(160,95,45,${0.35 + t * 0.3})`;
+    ctx.lineWidth = Math.max(1.5, w * 0.03);
+    ctx.beginPath();
+    ctx.ellipse(sway, -w * t * 1.7, w * (0.15 + t * 0.46), w * 0.19, 0, Math.PI * 0.1, Math.PI * 0.9);
+    ctx.stroke();
   }
   ctx.fillStyle = 'rgba(180,120,70,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 0, w * 0.42, w * 0.10, 0, 0, Math.PI * 2); ctx.fill();

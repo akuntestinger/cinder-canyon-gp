@@ -1,5 +1,5 @@
-// The Cinder Canyon circuit: a loop of road segments with curves, hills, kerbs,
-// roadside scenery, item-crate rows and the signed dry-riverbed shortcut.
+// The three Cinder Cup circuits: loops of road segments with curves, hills,
+// kerbs, biome scenery, item-crate rows and the signed shortcut chute.
 import { SEG_LEN, RUMBLE } from './config.js';
 
 const CURVE = { none: 0, easy: 2, medium: 4, hard: 6 };
@@ -47,17 +47,51 @@ function seededRandom(seed) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-export function buildCinderCanyonTrack() {
+const GEOMETRIES = {
+  // Sunset Canyon: the original circuit, unchanged.
+  sunset(segments) {
+    straight(segments, 30);                                   // start / finish straight
+    curveRoad(segments, 34, CURVE.medium, HILL.low);          // Sunset Sweeper (right)
+    sCurves(segments);                                        // the Serpentine
+    hill(segments, 26, HILL.high);                            // climb to the mesa top
+    curveRoad(segments, 30, -CURVE.hard, -HILL.medium);       // Hairpin of Echoes (left)
+    straight(segments, 22);                                   // riverbed straight (shortcut)
+    curveRoad(segments, 34, CURVE.easy, HILL.medium);         // Archway Bend
+    addRoad(segments, 26, 26, 26, -CURVE.medium, -HILL.high); // plunge back to the start
+    curveRoad(segments, 28, -CURVE.easy, HILL.none);          // final kink onto the straight
+  },
+  // Midnight Neon: tighter, flatter, mirrored — hairpins and switchbacks.
+  neon(segments) {
+    straight(segments, 26);
+    curveRoad(segments, 28, -CURVE.hard, HILL.none);          // Neon Hairpin (left)
+    addRoad(segments, 18, 18, 18, CURVE.medium, HILL.low);
+    addRoad(segments, 18, 18, 18, -CURVE.medium, -HILL.low);
+    addRoad(segments, 18, 18, 18, CURVE.hard, HILL.none);     // switchback pair
+    addRoad(segments, 18, 18, 18, -CURVE.hard, HILL.low);
+    hill(segments, 22, HILL.medium);
+    curveRoad(segments, 30, CURVE.medium, -HILL.medium);      // pylon sweeper
+    straight(segments, 22);                                   // shortcut straight
+    curveRoad(segments, 26, -CURVE.easy, HILL.low);
+    addRoad(segments, 24, 24, 24, CURVE.medium, -HILL.low);
+    curveRoad(segments, 26, CURVE.easy, HILL.none);
+  },
+  // River Dawn: long flowing straights and gentle bends along the water.
+  river(segments) {
+    straight(segments, 36);                                   // bridge straight
+    curveRoad(segments, 40, CURVE.easy, HILL.low);            // riverside bend
+    hill(segments, 30, HILL.medium);
+    curveRoad(segments, 36, -CURVE.medium, -HILL.low);        // pinewood curve
+    straight(segments, 30);                                   // mist straight (shortcut)
+    sCurves(segments);
+    curveRoad(segments, 34, CURVE.medium, HILL.medium);
+    addRoad(segments, 26, 26, 26, -CURVE.easy, -HILL.high);
+    curveRoad(segments, 30, -CURVE.easy, HILL.none);
+  },
+};
+
+export function buildTrack(def) {
   const segments = [];
-  straight(segments, 30);                                   // start / finish straight
-  curveRoad(segments, 34, CURVE.medium, HILL.low);          // Sunset Sweeper (right)
-  sCurves(segments);                                        // the Serpentine
-  hill(segments, 26, HILL.high);                            // climb to the mesa top
-  curveRoad(segments, 30, -CURVE.hard, -HILL.medium);       // Hairpin of Echoes (left)
-  straight(segments, 22);                                   // riverbed straight (shortcut)
-  curveRoad(segments, 34, CURVE.easy, HILL.medium);         // Archway Bend
-  addRoad(segments, 26, 26, 26, -CURVE.medium, -HILL.high); // plunge back to the start
-  curveRoad(segments, 28, -CURVE.easy, HILL.none);          // final kink onto the straight
+  GEOMETRIES[def.geometry](segments);
 
   // Flatten the join so the loop closes at the start line's height.
   const total = segments.length;
@@ -68,13 +102,13 @@ export function buildCinderCanyonTrack() {
     if (n + 1 < 24) segments[total - 24 + n + 1].p1.world.y = seg.p2.world.y;
   }
 
-  const rnd = seededRandom(20261222);
-  const kinds = ['cactus', 'cactus', 'rock', 'shrub', 'bones', 'signpost'];
+  const rnd = seededRandom(def.seed);
+  const kinds = def.props;
   for (let n = 8; n < total; n += 2) {
     if (rnd() < 0.82) segments[n].sprites.push({ kind: kinds[Math.floor(rnd() * kinds.length)], offset: -(2.4 + rnd() * 3.4) });
     if (rnd() < 0.82) segments[n].sprites.push({ kind: kinds[Math.floor(rnd() * kinds.length)], offset: 2.4 + rnd() * 3.4 });
-    if (n % 46 === 0 && n > 60 && n < total - 60) segments[n].sprites.push({ kind: 'windmill', offset: -4.6 });
-    if (n % 58 === 20 && n > 80 && n < total - 80) segments[n].sprites.push({ kind: 'arch', offset: 0 });
+    if (n % 46 === 0 && n > 60 && n < total - 60) segments[n].sprites.push({ kind: def.feature, offset: -4.6 });
+    if (n % 58 === 20 && n > 80 && n < total - 80) segments[n].sprites.push({ kind: def.span, offset: 0 });
   }
   // Item-crate rows across the racing line, five per lap.
   const crateRows = [0.06, 0.17, 0.30, 0.44, 0.60, 0.74, 0.88];
@@ -89,6 +123,8 @@ export function buildCinderCanyonTrack() {
   const shortcutEnd = Math.floor(total * 0.665);
   segments[shortcutStart - 4].sprites.push({ kind: 'shortcutSign', offset: 1.9 });
   segments[shortcutStart].sprites.push({ kind: 'shortcutSign', offset: 2.2 });
+  segments[shortcutStart + 24].sprites.push({ kind: 'shortcutSign', offset: 2.3 });
+  segments[shortcutStart + 52].sprites.push({ kind: 'shortcutSign', offset: 2.3 });
 
   // Start gantry + chequered line live on segment 0; grid slots behind it wrap the loop.
   segments[2].sprites.push({ kind: 'gantry', offset: 0 });
@@ -107,7 +143,7 @@ export function buildCinderCanyonTrack() {
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   for (const p of outline) { p.x = (p.x - minX) / (maxX - minX); p.y = (p.y - minY) / (maxY - minY); }
 
-  return { segments, length: total * SEG_LEN, shortcutStart, shortcutEnd, outline };
+  return { def, segments, length: total * SEG_LEN, shortcutStart, shortcutEnd, outline };
 }
 
 export function segmentAt(track, z) {
@@ -118,4 +154,13 @@ export function segmentAt(track, z) {
 export function wrapZ(track, z) {
   const len = track.length;
   return ((z % len) + len) % len;
+}
+
+// Back-compat: the original Sunset Canyon circuit on its own.
+export function buildCinderCanyonTrack() {
+  return buildTrack({
+    id: 'sunset', geometry: 'sunset', seed: 20261222,
+    props: ['cactus', 'cactus', 'rock', 'shrub', 'bones', 'signpost'],
+    feature: 'windmill', span: 'arch',
+  });
 }

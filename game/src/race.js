@@ -1,6 +1,7 @@
 // Race state: grid, countdown, kart physics with drift, AI rivals, laps and places.
 import { MAX_SPEED, SEG_LEN, LAPS_TO_WIN, RACERS } from './config.js';
-import { buildCinderCanyonTrack, segmentAt, wrapZ } from './track.js';
+import { buildTrack, segmentAt, wrapZ } from './track.js';
+import { TRACKS } from './cup.js';
 import { checkCratePickup, stepItems, usePlayerItem } from './items.js';
 
 const ACCEL = MAX_SPEED / 4.2;
@@ -20,8 +21,8 @@ function makeRacer(index) {
   };
 }
 
-export function createRace() {
-  const track = buildCinderCanyonTrack();
+export function createRace(trackDef = TRACKS[0]) {
+  const track = buildTrack(trackDef);
   const racers = RACERS.map((_, i) => makeRacer(i));
   const race = {
     track, racers, player: racers[0], rivals: racers.slice(1),
@@ -29,6 +30,7 @@ export function createRace() {
     countdown: 3.6, time: 0, raceTime: 0, position: 8, lap: 1,
     banner: '', bannerUntil: 0, events: [], hazards: [], projectiles: [],
     bestLap: null, lapStartedAt: 0, message: '',
+    difficulty: 'pro', aiScale: 1, cup: null, cupRace: 0,
   };
   placeOnGrid(race);
   return race;
@@ -48,6 +50,15 @@ export function placeOnGrid(race) {
   });
   race.hazards = []; race.projectiles = [];
   race.lap = 1; race.position = 8; race.raceTime = 0; race.bestLap = null;
+}
+
+// Swap the circuit (cup progression / title selection) and reset to the grid.
+export function setTrack(race, trackDef) {
+  race.track = buildTrack(trackDef);
+  race.shortcutWarnedLap = 0;
+  placeOnGrid(race);
+  race.phase = 'title';
+  race.banner = ''; race.message = '';
 }
 
 export function startRace(race) {
@@ -154,7 +165,7 @@ function stepRival(race, rival, dt, now) {
   // Rubber-banding keeps the pack honest: far ahead eases off, far behind pushes.
   const gap = rival.total - race.player.total;
   const rubber = clamp(-gap / (SEG_LEN * 140), -0.06, 0.08);
-  let target = MAX_SPEED * (0.735 + rival.skill * 0.055 + rubber);
+  let target = MAX_SPEED * (0.735 + rival.skill * 0.055 + rubber) * (race.aiScale || 1);
   if (now < rival.spinUntil) target = MAX_SPEED * 0.1;
   if (Math.abs(seg.curve) >= 5) target *= 0.9;
   rival.speed += clamp(target - rival.speed, -MAX_SPEED * dt * 0.8, ACCEL * 0.72 * dt);
