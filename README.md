@@ -4,11 +4,15 @@
 [![make.fun rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/akuntestinger/cinder-canyon-gp/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard)
 [![make.fun reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/akuntestinger/cinder-canyon-gp/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
 
-A golden-hour desert-canyon kart racer in the browser. Eight karts, three laps,
-one sunset circuit: drift the Serpentine to charge a boost, grab glowing item
-crates (Sun Pepper boost, homing Dust Devil, dropped Tumbleweed, Mirage
-Shield), and cut the signed dry-riverbed shortcut if you dare. Start 8th on
-the grid under the CINDER CANYON GP gantry and cross the chequered line first.
+A kart racer in the browser with a three-track championship cup. Eight karts,
+three laps per race, three circuits: **Sunset Canyon** (golden-hour mesas and
+the Serpentine), **Midnight Neon** (neon pylons and moonlit hairpins) and
+**River Dawn** (mist, pines and the old river bridge). Drift to charge a boost,
+grab glowing item crates (Sun Pepper boost, homing Dust Devil, dropped
+Tumbleweed, Mirage Shield), and cut the signed dirt shortcut if you dare.
+Pick your first track and difficulty (Rookie / Pro / Legend) on the title
+screen; championship points (15-12-10-8-6-5-4-3) carry across all three races,
+and the standings tower tracks the whole field live.
 
 ## Play
 
@@ -27,10 +31,11 @@ A hit spins a kart exactly once, then it flashes invulnerable.
 
 ## Structure
 
-- `game/src/track.js` — the circuit: curves, hills, kerbs, scenery, crates, shortcut
+- `game/src/cup.js` — the three track definitions, cup points and standings
+- `game/src/track.js` — the circuits: curves, hills, kerbs, biome scenery, crates, shortcut
 - `game/src/race.js` — grid, countdown, kart physics and drift, AI rivals, laps
 - `game/src/items.js` — comeback-weighted rolls, the four powers, hazards
-- `game/src/render.js` — pseudo-3D road, sunset sky, HUD and minimap
+- `game/src/render.js` — pseudo-3D road, three biome skies, HUD, standings tower, results
 - `game/src/karts.js` — vector karts, item crates, dust devils, tumbleweeds
 - `game/src/input.js` / `audio.js` / `main.js` — controls, procedural sound, loop
 - `main.ts` — hands `game/` + `screenshots/` in with a dossier (Node 22)
